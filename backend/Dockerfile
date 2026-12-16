@@ -1,6 +1,4 @@
-# syntax=docker/dockerfile:1
-
-FROM node:20-alpine AS builder
+FROM mirror.gcr.io/library/node:20-alpine AS builder
 RUN apk add --no-cache openssl
 WORKDIR /app
 
@@ -14,7 +12,7 @@ COPY src ./src
 RUN npx prisma generate
 RUN npm run build
 
-FROM node:20-alpine AS runner
+FROM mirror.gcr.io/library/node:20-alpine AS runner
 RUN apk add --no-cache openssl
 WORKDIR /app
 
