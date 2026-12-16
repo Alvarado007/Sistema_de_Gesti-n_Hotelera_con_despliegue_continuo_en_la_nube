@@ -1,0 +1,69 @@
+name: Rollback — Cloud Run Previous Version
+
+on:
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: 'Etiqueta inmutable anterior (ej. sha-1a2b3c4 o v0.1.0, nunca latest)'
+        required: true
+        type: string
+      reason:
+        description: 'Motivo del rollback'
+        required: false
+        default: 'Rollback operativo manual'
+        type: string
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  rollback:
+    name: Rollback Cloud Run to ${{ inputs.image_tag }}
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Validate image_tag is not latest
+        run: |
+          if [ "${{ inputs.image_tag }}" = "latest" ] || [ -z "${{ inputs.image_tag }}" ]; then
+            echo "Error: Debes especificar una etiqueta inmutable (nunca 'latest')."
+            exit 1
+          fi
+
+      - name: Authenticate to Google Cloud via Workload Identity Federation
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+
+      - name: Set up gcloud CLI
+        uses: google-github-actions/setup-gcloud@v2
+
+      - name: Deploy previous image tag to Cloud Run
+        id: rollback_api
+        run: |
+          OWNER_LOWER=$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')
+          AR_IMAGE="${{ vars.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/${{ vars.GCP_AR_REPO }}/${OWNER_LOWER}/hotel-bahia-api:${{ inputs.image_tag }}"
+
+          gcloud run deploy "${{ vars.CLOUD_RUN_SERVICE }}" \
+            --image="${AR_IMAGE}" \
+            --region="${{ vars.GCP_REGION }}" \
+            --platform=managed \
+            --allow-unauthenticated \
+            --min-instances=0 \
+            --max-instances=2 \
+            --memory=512Mi \
+            --cpu=1 \
+            --add-cloudsql-instances="${{ vars.CLOUD_SQL_CONNECTION_NAME }}" \
+            --set-secrets="DATABASE_URL=DATABASE_URL:latest,JWT_SECRET=JWT_SECRET:latest" \
+            --set-env-vars="NODE_ENV=production,APP_VERSION=${{ inputs.image_tag }},GIT_COMMIT=${{ inputs.image_tag }},CORS_ORIGIN=https://${{ vars.FIREBASE_PROJECT_ID }}.web.app"
+
+          API_URL=$(gcloud run services describe "${{ vars.CLOUD_RUN_SERVICE }}" --region="${{ vars.GCP_REGION }}" --format="value(status.url)")
+          echo "api_url=${API_URL}" >> "$GITHUB_OUTPUT"
+
+      - name: Smoke test rolled-back deployment
+        run: |
+          echo "Rollback reason: ${{ inputs.reason }}"
+          curl -fsSL "${{ steps.rollback_api.outputs.api_url }}/health"
+          curl -fsSL "${{ steps.rollback_api.outputs.api_url }}/version"
+          echo "Rollback smoke test passed!"
