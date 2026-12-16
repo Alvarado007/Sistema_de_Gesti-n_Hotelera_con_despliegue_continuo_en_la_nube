@@ -16,11 +16,9 @@ Aplicación web integral para la gestión operativa y reservas en línea del **H
 
 ### URLs Públicas (Producción)
 
-> Actualizar estos enlaces tras ejecutar la guía de despliegue en Google Cloud (Paso 13):
-
-* **Aplicación Web (Firebase Hosting):** `https://<FIREBASE_PROJECT_ID>.web.app`
-* **API Backend (Cloud Run):** `https://<CLOUD_RUN_SERVICE>-<HASH>.a.run.app`
-* **Estado y Versión:** `GET /health` · `GET /version` · `GET /metrics`
+* **Aplicación Web (Firebase Hosting):** https://hotel-bahia-univalle-2026.web.app
+* **API Backend (Cloud Run):** https://hotel-bahia-api-knmi6xs4xq-uc.a.run.app
+* **Observabilidad en vivo:** [Health](https://hotel-bahia-api-knmi6xs4xq-uc.a.run.app/health) · [Version](https://hotel-bahia-api-knmi6xs4xq-uc.a.run.app/version) · [Metrics](https://hotel-bahia-api-knmi6xs4xq-uc.a.run.app/metrics)
 
 ---
 
