@@ -1,0 +1,105 @@
+name: CI — Backend & Frontend
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend (Lint, Unit + Coverage, E2E + Concurrency)
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: hotel_bahia_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres_ci_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres -d hotel_bahia_test"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+
+    env:
+      DATABASE_URL: postgresql://postgres:postgres_ci_password@localhost:5432/hotel_bahia_test?schema=public
+      JWT_SECRET: ci-test-jwt-secret-key
+      APP_VERSION: 0.1.0-ci
+      GIT_COMMIT: ${{ github.sha }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Install backend dependencies
+        working-directory: backend
+        run: npm ci
+
+      - name: Generate Prisma Client
+        working-directory: backend
+        run: npx prisma generate
+
+      - name: Build NestJS
+        working-directory: backend
+        run: npm run build
+
+      - name: Run ESLint
+        working-directory: backend
+        run: npm run lint
+
+      - name: Run unit & HTTP tests with branch coverage (>= 70%)
+        working-directory: backend
+        run: npm run test:cov
+
+      - name: Apply migrations and seed database
+        working-directory: backend
+        run: |
+          npx prisma migrate deploy
+          npx prisma db seed
+
+      - name: Run E2E and RF-09 concurrency tests
+        working-directory: backend
+        run: npm run test:e2e
+
+  frontend:
+    name: Frontend (Lint & Production Build)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Run Angular ESLint
+        working-directory: frontend
+        run: npm run lint
+
+      - name: Build Angular production bundle
+        working-directory: frontend
+        run: npm run build -- --configuration=production
