@@ -1,0 +1,217 @@
+@import "tailwindcss";
+
+:root {
+  --lime: #f7f2e7;
+  --linen: #e9dfcc;
+  --sand: #d8c7a6;
+  --azul: #1e4aa0;
+  --azul-soft: #8fb0dd;
+  --ink: #13213d;
+  --ink-soft: #4a5672;
+  --sun: #f4b63f;
+  --coral: #e2683c;
+  --night: #0d1c3b;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-flip: cubic-bezier(0.7, 0, 0.2, 1);
+}
+
+html {
+  background: #f4f0e6;
+  scroll-behavior: smooth;
+  scrollbar-color: var(--azul) #f4f0e6;
+}
+
+body {
+  margin: 0;
+  color: var(--ink);
+  font-family: 'Figtree', ui-sans-serif, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+  background-color: var(--day-sky, #f4f0e6);
+  transition: background-color 0.6s var(--ease-out);
+}
+
+.font-display {
+  font-family: 'Young Serif', ui-serif, Georgia, serif;
+  font-weight: 400;
+}
+
+.font-hand {
+  font-family: 'Caveat', cursive;
+}
+
+.font-mono {
+  font-family: 'DM Mono', ui-monospace, monospace;
+}
+
+::selection {
+  background: var(--sun);
+  color: var(--ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--azul);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+@layer base {
+  :where(a[href], button, [role="button"], summary, label[for], select) {
+    cursor: pointer;
+  }
+
+  :where(button:disabled, select:disabled, input:disabled, textarea:disabled, [aria-disabled="true"]) {
+    cursor: not-allowed;
+  }
+}
+
+/* Sliding underline link from template */
+.at-link {
+  background: linear-gradient(currentColor, currentColor) right bottom / 0 1.5px no-repeat;
+  transition: background-size 0.55s var(--ease-out);
+  padding-bottom: 2px;
+}
+
+.at-link:hover,
+.at-link:focus-visible {
+  background-size: 100% 1.5px;
+  background-position-x: left;
+}
+
+/* Perforated postal stamp mask */
+.at-stamp {
+  background: #fffdf8;
+  -webkit-mask:
+    radial-gradient(circle at 4px 4px, transparent 2.6px, #000 3px) -4px -4px / 8px 8px,
+    linear-gradient(#000 0 0) content-box;
+  mask:
+    radial-gradient(circle at 4px 4px, transparent 2.6px, #000 3px) -4px -4px / 8px 8px,
+    linear-gradient(#000 0 0) content-box;
+}
+
+/* Textured postcard paper surface */
+.at-paper {
+  background-color: #fffaf0;
+  background-image: radial-gradient(rgba(19, 33, 61, 0.05) 1px, transparent 1px);
+  background-size: 5px 5px;
+}
+
+/* Keyframes from template */
+.at-spin {
+  animation: at-spin 40s linear infinite;
+}
+
+@keyframes at-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.at-drift {
+  animation: at-drift var(--dur, 9s) linear infinite;
+}
+
+@keyframes at-drift {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.at-twinkle {
+  animation: at-twinkle var(--dur, 3s) ease-in-out var(--delay, 0s) infinite;
+}
+
+@keyframes at-twinkle {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+/* Scroll reveal utilities driven by ScrollRevealDirective (IntersectionObserver) */
+.reveal-fade-up {
+  opacity: 0;
+  transform: translateY(28px);
+  transition:
+    opacity 0.9s var(--ease-out) var(--reveal-delay, 0ms),
+    transform 0.9s var(--ease-out) var(--reveal-delay, 0ms);
+}
+
+.reveal-fade-up.is-revealed {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.reveal-rise-line {
+  display: block;
+  transform: translateY(105%) rotate(2deg);
+  transition: transform 1.05s var(--ease-out) var(--reveal-delay, 0ms);
+}
+
+.is-revealed .reveal-rise-line,
+.reveal-rise-line.is-revealed {
+  transform: translateY(0%) rotate(0deg);
+}
+
+.reveal-brush {
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.9s var(--ease-out) var(--reveal-delay, 0ms);
+}
+
+.reveal-brush.is-revealed {
+  transform: scaleX(1);
+}
+
+/* Editorial form controls matching template borders & hairlines */
+.at-input {
+  width: 100%;
+  border-radius: 12px;
+  border: 1px solid rgba(19, 33, 61, 0.18);
+  background-color: #fffdf8;
+  padding: 0.65rem 0.9rem;
+  font-size: 0.9375rem;
+  color: var(--ink);
+  transition: border-color 0.25s var(--ease-out), box-shadow 0.25s var(--ease-out);
+}
+
+.at-input:focus {
+  outline: none;
+  border-color: var(--azul);
+  box-shadow: 0 0 0 3px rgba(30, 74, 160, 0.12);
+}
+
+.at-card {
+  background-color: #fffaf0;
+  background-image: radial-gradient(rgba(19, 33, 61, 0.04) 1px, transparent 1px);
+  background-size: 5px 5px;
+  border: 1px solid rgba(19, 33, 61, 0.12);
+  border-radius: 20px;
+  box-shadow:
+    0 2px 0 rgba(19, 33, 61, 0.04),
+    0 24px 48px -32px rgba(13, 28, 59, 0.45);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .reveal-fade-up,
+  .reveal-rise-line,
+  .reveal-brush {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
