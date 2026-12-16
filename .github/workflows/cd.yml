@@ -82,13 +82,14 @@ jobs:
           sleep 3
 
           RAW_DB_URL=$(gcloud secrets versions access latest --secret="DATABASE_URL")
+          export RAW_DB_URL
           MIGRATE_DB_URL=$(node -e "
             const u = new URL(process.env.RAW_DB_URL);
             u.hostname = '127.0.0.1';
             u.port = '5432';
             u.searchParams.delete('host');
             console.log(u.toString());
-          " RAW_DB_URL="${RAW_DB_URL}")
+          ")
 
           npm --prefix backend ci
           DATABASE_URL="${MIGRATE_DB_URL}" npx --prefix backend prisma migrate deploy
