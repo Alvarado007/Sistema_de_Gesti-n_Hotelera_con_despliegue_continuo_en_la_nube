@@ -1,0 +1,147 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  HUESPED
+  RECEPCIONISTA
+  ADMINISTRADOR
+}
+
+enum RoomStatus {
+  DISPONIBLE
+  OCUPADA
+  EN_LIMPIEZA
+  EN_MANTENIMIENTO
+}
+
+enum ReservationStatus {
+  PENDIENTE
+  CONFIRMADA
+  EN_CURSO
+  FINALIZADA
+  CANCELADA
+}
+
+enum SupplyCategory {
+  TOALLA
+  KIT_ASEO
+  MINIBAR
+}
+
+model User {
+  id           String        @id @default(uuid())
+  email        String        @unique
+  passwordHash String
+  fullName     String
+  phone        String?
+  documentId   String?
+  role         Role          @default(HUESPED)
+  isActive     Boolean       @default(true)
+  reservations Reservation[]
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+}
+
+model RoomType {
+  id              String   @id @default(uuid())
+  name            String   @unique
+  slug            String   @unique
+  description     String
+  capacity        Int
+  basePrice       Decimal  @db.Decimal(10, 2)
+  sizeSqm         Int      @default(30)
+  viewDescription String?
+  tint            String   @default("#1f4fa3")
+  amenities       String[]
+  imageUrls       String[]
+  isActive        Boolean  @default(true)
+  rooms           Room[]
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model Room {
+  id           String        @id @default(uuid())
+  number       String        @unique
+  floor        Int           @default(1)
+  status       RoomStatus    @default(DISPONIBLE)
+  notes        String?
+  roomTypeId   String
+  roomType     RoomType      @relation(fields: [roomTypeId], references: [id], onDelete: Restrict)
+  reservations Reservation[]
+  supplies     RoomSupply[]
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  @@index([roomTypeId])
+  @@index([status])
+}
+
+model Reservation {
+  id                  String               @id @default(uuid())
+  code                String               @unique
+  checkInDate         DateTime             @db.Date
+  checkOutDate        DateTime             @db.Date
+  guestsCount         Int
+  nights              Int
+  baseAmount          Decimal              @db.Decimal(10, 2)
+  highSeasonSurcharge Decimal              @default(0) @db.Decimal(10, 2)
+  minibarTotal        Decimal              @default(0) @db.Decimal(10, 2)
+  cancellationFee     Decimal              @default(0) @db.Decimal(10, 2)
+  totalAmount         Decimal              @db.Decimal(10, 2)
+  status              ReservationStatus    @default(CONFIRMADA)
+  specialRequests     String?
+  checkedInAt         DateTime?
+  checkedOutAt        DateTime?
+  cancelledAt         DateTime?
+  cancellationReason  String?
+  userId              String
+  user                User                 @relation(fields: [userId], references: [id], onDelete: Restrict)
+  roomId              String
+  room                Room                 @relation(fields: [roomId], references: [id], onDelete: Restrict)
+  consumptions        MinibarConsumption[]
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+
+  @@index([roomId, checkInDate, checkOutDate])
+  @@index([userId])
+  @@index([status])
+}
+
+model RoomSupply {
+  id           String               @id @default(uuid())
+  roomId       String
+  room         Room                 @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  name         String
+  category     SupplyCategory
+  quantity     Int
+  minThreshold Int                  @default(2)
+  unitPrice    Decimal              @default(0) @db.Decimal(10, 2)
+  consumptions MinibarConsumption[]
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime             @updatedAt
+
+  @@unique([roomId, name])
+  @@index([roomId])
+}
+
+model MinibarConsumption {
+  id            String      @id @default(uuid())
+  reservationId String
+  reservation   Reservation @relation(fields: [reservationId], references: [id], onDelete: Cascade)
+  roomSupplyId  String
+  roomSupply    RoomSupply  @relation(fields: [roomSupplyId], references: [id], onDelete: Restrict)
+  itemName      String
+  quantity      Int
+  unitPrice     Decimal     @db.Decimal(10, 2)
+  totalPrice    Decimal     @db.Decimal(10, 2)
+  consumedAt    DateTime    @default(now())
+
+  @@index([reservationId])
+}
