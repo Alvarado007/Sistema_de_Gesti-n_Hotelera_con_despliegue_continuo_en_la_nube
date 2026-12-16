@@ -67,7 +67,7 @@ docker compose exec api whoami
 # Backend
 cp backend/.env.example backend/.env
 npm --prefix backend install
-npx --prefix backend prisma generate
+npm --prefix backend run prisma:generate
 npm --prefix backend run start:dev
 
 # Frontend

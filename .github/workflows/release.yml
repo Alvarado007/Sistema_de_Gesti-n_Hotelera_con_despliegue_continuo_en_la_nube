@@ -25,7 +25,7 @@ jobs:
       - name: Verify backend & frontend builds
         run: |
           npm --prefix backend ci
-          npx --prefix backend prisma generate
+          npm --prefix backend run prisma:generate
           npm --prefix backend run build
           npm --prefix frontend ci
           npm --prefix frontend run build -- --configuration=production
