@@ -92,7 +92,7 @@ jobs:
           ")
 
           npm --prefix backend ci
-          DATABASE_URL="${MIGRATE_DB_URL}" npx --prefix backend prisma migrate deploy
+          DATABASE_URL="${MIGRATE_DB_URL}" npm --prefix backend run prisma:migrate:deploy
 
       - name: Deploy backend to Cloud Run via Artifact Registry GHCR remote repo
         id: deploy_api
